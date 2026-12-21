@@ -1,4 +1,6 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException, Form
+from sqlalchemy import create_engine
+engine = create_engine("sqlite:///sales.db")
 from pydantic import BaseModel
 import psycopg2
 import pandas as pd
@@ -74,4 +76,28 @@ async def mapping(file: UploadFile = File(...), date_col: str = Form(...), produ
         "clean_rows": len(clean),
         "rejected_rows": int(rejected.sum()),
         "preview": clean.head(10).to_dict(orient="records")
+    }
+
+@app.post("/api/uploads/store")
+async def store(file: UploadFile = File(...), date_col: str = Form(...), product_col: str = Form(...), quantity_col: str = Form(...), price_col: str = Form(...)):
+    content = await file.read()
+    if file.filename.endswith(".csv"):
+        df = pd.read_csv(io.BytesIO(content))
+    else:
+        df = pd.read_excel(io.BytesIO(content))
+
+    df = df.rename(columns={date_col: "date", product_col: "product", quantity_col: "quantity", price_col: "price"})
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    df["quantity"] = pd.to_numeric(df["quantity"], errors="coerce")
+    df["price"] = pd.to_numeric(df["price"], errors="coerce")
+
+    rejected = df["date"].isna() | df["quantity"].isna() | (df["quantity"] <= 0) | df["price"].isna()
+    clean = df[~rejected]
+
+    clean.to_sql("sales", engine, if_exists="append", index=False)
+
+    return {
+        "stored_rows": len(clean),
+        "rejected_rows": int(rejected.sum()),
+        "table": "sales"
     }
