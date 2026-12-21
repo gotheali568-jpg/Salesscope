@@ -113,3 +113,11 @@ def summary():
         "total_quantity": float(df["quantity"].sum()),
         "top_products": top.to_dict()
     }
+
+@app.get("/api/monthly-trend")
+def monthly_trend():
+    df = pd.read_sql("SELECT * FROM sales", engine)
+    df["date"] = pd.to_datetime(df["date"])
+    df["revenue"] = df["quantity"] * df["price"]
+    monthly = df.groupby(df["date"].dt.to_period("M"))["revenue"].sum()
+    return {"monthly_revenue": {str(k): float(v) for k, v in monthly.items()}}
