@@ -101,3 +101,15 @@ async def store(file: UploadFile = File(...), date_col: str = Form(...), product
         "rejected_rows": int(rejected.sum()),
         "table": "sales"
     }
+
+@app.get("/api/summary")
+def summary():
+    df = pd.read_sql("SELECT * FROM sales", engine)
+    df["revenue"] = df["quantity"] * df["price"]
+    top = df.groupby("product")["revenue"].sum().sort_values(ascending=False).head(5)
+    return {
+        "total_rows": len(df),
+        "total_revenue": float(df["revenue"].sum()),
+        "total_quantity": float(df["quantity"].sum()),
+        "top_products": top.to_dict()
+    }
