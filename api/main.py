@@ -1,11 +1,19 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException, Form
 from sqlalchemy import create_engine
-engine = create_engine("sqlite:///sales.db")
+from sqlalchemy.pool import NullPool
+engine = create_engine("sqlite:///sales.db", poolclass=NullPool)
 from pydantic import BaseModel
 import psycopg2
 import pandas as pd
+DF = pd.read_sql("SELECT * FROM sales", engine)
+DF["revenue"] = DF["quantity"] * DF["price"]
+DF["date"] = pd.to_datetime(DF["date"])
+print("Data load ho gaya:", len(DF))
+
 import io
 app = FastAPI()
+from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 def get_db():
     return psycopg2.connect(host="localhost", dbname="sales_scope", user="postgres", password="postgres123")
@@ -103,21 +111,84 @@ async def store(file: UploadFile = File(...), date_col: str = Form(...), product
     }
 
 @app.get("/api/summary")
-def summary():
-    df = pd.read_sql("SELECT * FROM sales", engine)
+def summary(category: str = "All", region: str = "All", from_date: str = "", to_date: str = ""):
+    df = DF.copy()
+    if region != "All":
+        df = df[df["Country"] == region]
+    df["category"] = pd.cut(df["price"], bins=[0, 1, 5, 1000000], labels=["Low", "Medium", "High"])
+    if category != "All":
+        df = df[df["category"] == category]
+    df["date"] = pd.to_datetime(df["date"], errors="coerce", dayfirst=True)
+    if from_date:
+        df = df[df["date"] >= pd.to_datetime(from_date)]
+    if to_date:
+        df = df[df["date"] < pd.to_datetime(to_date) + pd.Timedelta(days=1)]
     df["revenue"] = df["quantity"] * df["price"]
-    top = df.groupby("product")["revenue"].sum().sort_values(ascending=False).head(5)
+    top = df.groupby("product")["revenue"].sum()
+    top = top.sort_values(ascending=False).head(10)
     return {
         "total_rows": len(df),
         "total_revenue": float(df["revenue"].sum()),
         "total_quantity": float(df["quantity"].sum()),
         "top_products": top.to_dict()
     }
-
 @app.get("/api/monthly-trend")
-def monthly_trend():
-    df = pd.read_sql("SELECT * FROM sales", engine)
+def monthly_trend(region: str = None, category: str = "All", from_date: str = None, to_date: str = None):
+    df = DF.copy()
     df["date"] = pd.to_datetime(df["date"])
+    if from_date:
+        df = df[df["date"] >= pd.to_datetime(from_date)]
+    if to_date:
+        df = df[df["date"] < pd.to_datetime(to_date) + pd.Timedelta(days=1)]
+    if region:
+        col = "Country" if "Country" in df.columns else "country"
+        df = df[df[col] == region] 
+    df["category"] = pd.cut(df["price"], bins=[0, 1, 5, 1000000], labels=["Low", "Medium", "High"])
+    if category != "All":
+        df = df[df["category"] == category]  
     df["revenue"] = df["quantity"] * df["price"]
     monthly = df.groupby(df["date"].dt.to_period("M"))["revenue"].sum()
     return {"monthly_revenue": {str(k): float(v) for k, v in monthly.items()}}
+
+@app.get("/api/region")
+def region(category: str = "All"):
+    df = DF.copy()
+    if category != "All":
+        df["category"] = pd.cut(df["price"], bins=[0, 1, 5, 1000000], labels=["Low", "Medium", "High"])
+        df = df[df["category"] == category]
+    col = "Country" if "Country" in df.columns else "country"
+    df["revenue"] = df["quantity"] * df["price"]
+    g = df.groupby(col)["revenue"].sum().sort_values(ascending=False).head(10)
+    return {"labels": g.index.tolist(), "values": g.values.tolist()}
+
+@app.get("/api/category")
+def category():
+    df  = DF.copy()
+    df["revenue"] = df["quantity"] * df["price"]
+    df["category"] = pd.cut(df["price"], bins=[0, 1, 5, 1000000], labels=["Low", "Medium", "High"])
+    g = df.groupby("category", observed=True)["revenue"].sum()
+    return {"labels": g.index.tolist(), "values": g.values.tolist()}
+
+@app.get("/api/forecast")
+def get_forecast(category: str = "All"):
+    df = DF.copy()
+    if category != "All":
+     df["category"] = pd.cut(df["price"], bins=[0, 1, 5, 1000000], labels=["Low", "Medium", "High"])
+     df = df[df["category"] == category]
+    df["date"] = pd.to_datetime(df["date"])
+    df["revenue"] = df["quantity"] * df["price"]
+    monthly = df.groupby(df["date"].dt.to_period("M"))["revenue"].sum()
+
+    values = monthly.values
+    growths = [(values[i] - values[i-1]) / values[i-1] for i in range(1, len(values))][-3:]
+    growth = sum(growths) / len(growths) if growths else 0
+
+    result = [{"month": str(k), "actual": float(v), "forecast": None} for k, v in monthly.items()]
+
+    last = values[-1]
+    last_period = monthly.index[-1]
+    for i in range(1, 4):
+        last = last * (1 + growth)
+        result.append({"month": str(last_period + i), "actual": None, "forecast": float(last)})
+
+    return result
