@@ -7,6 +7,7 @@ export default function App() {
   const [regionData, setRegionData] = useState([]);
 const [categoryData, setCategoryData] = useState([]);
   const [forecastData, setForecastData] = useState([]);
+  const [forecastInfo, setForecastInfo] = useState({});
   const [categoryFilter, setCategoryFilter] = useState('All');
 const [regionFilter, setRegionFilter] = useState('All');
   const [fromDate, setFromDate] = useState('');
@@ -26,7 +27,7 @@ const [regionFilter, setRegionFilter] = useState('All');
   .catch(() => {});
       fetch(`http://127.0.0.1:8000/api/forecast?category=${categoryFilter}`)
       .then(r => r.json())
-      .then(d => setForecastData(Array.isArray(d) ? d : (d.forecast || d.data || [])))
+      .then(d => { setForecastData(d.chart_data || []); setForecastInfo(d); })
       .catch(() => {});
     fetch(`http://127.0.0.1:8000/api/monthly-trend?region=${regionFilter}&category=${categoryFilter}&from_date=${fromDate}&to_date=${toDate}`)
           .then(r => r.json())
@@ -136,13 +137,17 @@ const [regionFilter, setRegionFilter] = useState('All');
 </div>
       <div style={{background:'#fff',padding:'20px',borderRadius:'12px',marginTop:'20px'}}>
         <h3>Sales Forecast</h3>
+        <p>Next Month Forecast: {forecastInfo.next_month_forecast?.toFixed(2)}</p>
+<p>MAPE: {forecastInfo.mape?.toFixed(2)}% | Best Model: {forecastInfo.best_model}</p>
         <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={monthly}>
+          <LineChart data={forecastData}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="month" />
             <YAxis />
             <Tooltip />
-            <Line type="monotone" dataKey="revenue" stroke="#8884d8" />
+            <Line type="monotone" dataKey="actual" stroke="#8884d8" />
+                        <Line type="monotone" dataKey="predicted" stroke="#ff7300" strokeDasharray="5 5" />
+
           </LineChart>
         </ResponsiveContainer>
       </div>

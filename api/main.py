@@ -171,24 +171,27 @@ def category():
 
 @app.get("/api/forecast")
 def get_forecast(category: str = "All"):
+    from sklearn.linear_model import LinearRegression
     df = DF.copy()
     if category != "All":
-     df["category"] = pd.cut(df["price"], bins=[0, 1, 5, 1000000], labels=["Low", "Medium", "High"])
-     df = df[df["category"] == category]
+        df["category"] = pd.cut(df["price"], bins=[0, 1, 5, 1000000], labels=["Low", "Medium", "High"])
+        df = df[df["category"] == category]
     df["date"] = pd.to_datetime(df["date"])
     df["revenue"] = df["quantity"] * df["price"]
     monthly = df.groupby(df["date"].dt.to_period("M"))["revenue"].sum()
-
     values = monthly.values
-    growths = [(values[i] - values[i-1]) / values[i-1] for i in range(1, len(values))][-3:]
-    growth = sum(growths) / len(growths) if growths else 0
-
-    result = [{"month": str(k), "actual": float(v), "forecast": None} for k, v in monthly.items()]
-
-    last = values[-1]
-    last_period = monthly.index[-1]
-    for i in range(1, 4):
-        last = last * (1 + growth)
-        result.append({"month": str(last_period + i), "actual": None, "forecast": float(last)})
-
-    return result
+    x = [[i] for i in range(len(values))]
+    train_x, train_y = x[:-3], values[:-3]
+    test_x, test_y = x[-3:], values[-3:]
+    model = LinearRegression()
+    model.fit(train_x, train_y)
+    pred = model.predict(test_x)
+    mape = sum(abs(a - p) / a for a, p in zip(test_y, pred)) / len(test_y) * 100
+    next_month_value = float(model.predict([[len(values)]])[0])
+    last_vals = values[-12:]
+    start = len(last_vals) - 3
+    chart_data = []
+    for i, (m, a) in enumerate(zip(monthly.index[-12:], last_vals)):
+         p = float(pred[i - start]) if i >= start else None
+         chart_data.append({"month": str(m), "actual": float(a), "predicted": p})
+    return {"next_month_forecast": next_month_value, "mape": float(mape), "best_model": "Linear Regression", "chart_data": chart_data}
