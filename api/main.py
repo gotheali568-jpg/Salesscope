@@ -120,9 +120,9 @@ def summary(category: str = "All", region: str = "All", from_date: str = "", to_
         df = df[df["category"] == category]
     df["date"] = pd.to_datetime(df["date"], errors="coerce", dayfirst=True)
     if from_date:
-        df = df[df["date"] >= pd.to_datetime(from_date)]
+        df = df[df["date"] >= pd.to_datetime(from_date, errors="coerce")]
     if to_date:
-        df = df[df["date"] < pd.to_datetime(to_date) + pd.Timedelta(days=1)]
+        df = df[df["date"] < pd.to_datetime(to_date, errors="coerce") + pd.Timedelta(days=1)]
     df["revenue"] = df["quantity"] * df["price"]
     top = df.groupby("product")["revenue"].sum()
     top = top.sort_values(ascending=False).head(10)
@@ -137,9 +137,9 @@ def monthly_trend(region: str = None, category: str = "All", from_date: str = No
     df = DF.copy()
     df["date"] = pd.to_datetime(df["date"])
     if from_date:
-        df = df[df["date"] >= pd.to_datetime(from_date)]
+        df = df[df["date"] >= pd.to_datetime(from_date, errors="coerce")]
     if to_date:
-        df = df[df["date"] < pd.to_datetime(to_date) + pd.Timedelta(days=1)]
+        df = df[df["date"] < pd.to_datetime(to_date, errors="coerce") + pd.Timedelta(days=1)]
     if region:
         col = "Country" if "Country" in df.columns else "country"
         df = df[df[col] == region] 
