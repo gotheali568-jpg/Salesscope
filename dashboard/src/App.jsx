@@ -62,6 +62,8 @@ const [regionFilter, setRegionFilter] = useState('All');
     <div style={{ fontFamily: 'sans-serif', background: '#f5f6fa', minHeight: '100vh', padding: '20px' }}>
       <h1>SalesScope Dashboard</h1>
       <p>Week 3 - Dashboard & Forecast</p>
+      <a href="http://localhost:8000/api/exports/clean.csv" style={{display:'inline-block', background:'#6c2bd9', color:'#fff', padding:'10px 16px', borderRadius:'8px', textDecoration:'none', fontWeight:'bold', margin:'10px 0'}}>Download Clean CSV</a>
+      <a href="http://localhost:8000/api/exports/summary.pdf" style={{display:'inline-block', background:'#0a7d42', color:'#fff', padding:'10px 16px', borderRadius:'8px', textDecoration:'none', fontWeight:'bold', margin:'10px 0 10px 10px'}}>Download Summary PDF</a>
       <div style={{display:'flex', gap:'10px', margin:'15px 0'}}>
   
   <select value={regionFilter} onChange={e=>setRegionFilter(e.target.value)} style={{padding:'8px'}}>

@@ -195,3 +195,27 @@ def get_forecast(category: str = "All"):
          p = float(pred[i - start]) if i >= start else None
          chart_data.append({"month": str(m), "actual": float(a), "predicted": p})
     return {"next_month_forecast": next_month_value, "mape": float(mape), "best_model": "Linear Regression", "chart_data": chart_data}
+
+@app.get("/api/exports/clean.csv")
+def download_clean_csv():
+    from fastapi.responses import StreamingResponse
+    output = io.StringIO()
+    DF.to_csv(output, index=False)
+    output.seek(0)
+    return StreamingResponse(iter([output.getvalue()]), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=clean_sales.csv"})
+
+@app.get("/api/exports/summary.pdf")
+def download_summary_pdf():
+    from fastapi.responses import StreamingResponse
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.pagesizes import A4
+    buffer = io.BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    pdf.setFont("Helvetica-Bold", 20)
+    pdf.drawString(50, 800, "SalesScope Summary Report")
+    pdf.setFont("Helvetica", 12)
+    pdf.drawString(50, 760, f"Total Revenue: {DF['revenue'].sum():,.0f}")
+    pdf.drawString(50, 730, f"Total Orders (Rows): {len(DF)}")
+    pdf.save()
+    buffer.seek(0)
+    return StreamingResponse(buffer, media_type="application/pdf", headers={"Content-Disposition": "attachment; filename=summary.pdf"})
