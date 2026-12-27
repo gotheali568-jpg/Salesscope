@@ -19,3 +19,33 @@
 
 ## Final Result
 Teeno test PASS (Test 3 fix ke baad)
+## Day 3: Acceptance Criteria Checklist
+
+- Point 3 (Charts + Filters): PASS
+    - Region filter: United Kingdom par Total Revenue 10169714 se 8709577 ho gaya
+    - Category filter: Low par Total Revenue 8709577 se 990131 ho gaya
+    - Date filter: Day 2 ke Test 2 me 0 result aaya tha, matlab date filter kaam kar raha hai
+    - Saare charts dikh rahe hain
+
+- Point 4 (Forecast): PASS
+    - Next Month Forecast: 215655.58
+    - MAPE: 39.05%
+    - Best Model: Linear Regression
+- Point 5 (EDA Notebook): PASS
+    - Total rows (Quantity count): 525461
+    - Duplicate: 6065
+    - Negative Quantity: 12326
+    - Zero ya Negative Price: 3690
+    - Shape, columns, missing values aur describe() notebook me hai
+
+    - Point 1 (Messy File Cleaning): PASS
+    - Test file ml/test_cleaning.py chalaya
+    - 7 messy rows me se duplicate, negative quantity, zero price, blank CustomerID aur bad-date hataya
+    - Sirf 2 rows bachi: APPLE aur PEAR
+    - Output: All tests passed
+
+    - Point 2 (KPI Hand Match): PASS
+    - Code me revenue = quantity * price hai
+    - total_revenue = revenue ka sum hai
+    - Hand test: APPLE 2 x 10 = 20, PEAR 1 x 30 = 30, total = 50
+    - Yehi formula dashboard ke KPI me use hota hai

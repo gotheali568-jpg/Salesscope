@@ -1,2 +1,6 @@
 venv/
 data/raw/online_retail_II.xlsx
+__pycache__/
+*.pyc
+*.db
+.env
