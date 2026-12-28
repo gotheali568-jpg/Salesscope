@@ -113,10 +113,10 @@ async def store(file: UploadFile = File(...), date_col: str = Form(...), product
 @app.get("/api/summary")
 def summary(category: str = "All", region: str = "All", from_date: str = "", to_date: str = ""):
     df = DF.copy()
-    if region != "All":
+    if region.lower() != "all":
         df = df[df["Country"] == region]
     df["category"] = pd.cut(df["price"], bins=[0, 1, 5, 1000000], labels=["Low", "Medium", "High"])
-    if category != "All":
+    if category.lower() != "all":
         df = df[df["category"] == category]
     df["date"] = pd.to_datetime(df["date"], errors="coerce", dayfirst=True)
     if from_date:
