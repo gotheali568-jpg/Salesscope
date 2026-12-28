@@ -173,7 +173,7 @@ def category():
 def get_forecast(category: str = "All"):
     from sklearn.linear_model import LinearRegression
     df = DF.copy()
-    if category != "All":
+    if category.lower() != "all":
         df["category"] = pd.cut(df["price"], bins=[0, 1, 5, 1000000], labels=["Low", "Medium", "High"])
         df = df[df["category"] == category]
     df["date"] = pd.to_datetime(df["date"])
