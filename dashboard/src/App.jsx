@@ -13,23 +13,23 @@ const [regionFilter, setRegionFilter] = useState('All');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   useEffect(() => {
-    fetch(`http://127.0.0.1:8000/api/summary?region=${regionFilter}&category=${categoryFilter}&from_date=${fromDate}&to_date=${toDate}`)
+    fetch(`https://salescope-api.onrender.com/api/summary?region=${regionFilter}&category=${categoryFilter}&from_date=${fromDate}&to_date=${toDate}`)
           .then(r => r.json()).then(setSummary).catch(() => {})
 
-      fetch(`http://127.0.0.1:8000/api/region?category=${categoryFilter}`)
+      fetch(`https://salescope-api.onrender.com/api/region?category=${categoryFilter}`)
   .then (r => r.json())
   .then(d => setRegionData((d.labels || []).map((name, i) => ({ name, value: d.values[i] }))))
   .catch(() => {});
 
- fetch('http://127.0.0.1:8000/api/category')
+ fetch('https://salescope-api.onrender.com/api/category')
   .then(r => r.json())
   .then(d => setCategoryData((d.labels || []).map((name, i) => ({ name, value: d.values[i] }))))
   .catch(() => {});
-      fetch(`http://127.0.0.1:8000/api/forecast?category=${categoryFilter}`)
+      fetch(`https://salescope-api.onrender.com/api/forecast?category=${categoryFilter}`)
       .then(r => r.json())
       .then(d => { setForecastData(d.chart_data || []); setForecastInfo(d); })
       .catch(() => {});
-    fetch(`http://127.0.0.1:8000/api/monthly-trend?region=${regionFilter}&category=${categoryFilter}&from_date=${fromDate}&to_date=${toDate}`)
+    fetch(`https://salescope-api.onrender.com/api/monthly-trend?region=${regionFilter}&category=${categoryFilter}&from_date=${fromDate}&to_date=${toDate}`)
           .then(r => r.json())
       .then(d => {
         const arr = Object.entries(d.monthly_revenue || {}).map(([month, revenue]) => ({ month, revenue }))
