@@ -5,7 +5,7 @@ engine = create_engine("sqlite:///sales.db", poolclass=NullPool)
 from pydantic import BaseModel
 import psycopg2
 import pandas as pd
-DF = pd.read_sql("SELECT * FROM sales", engine)
+DF = pd.read_sql("SELECT date, product, quantity, price, Country FROM sales", engine)
 DF["revenue"] = DF["quantity"] * DF["price"]
 DF["date"] = pd.to_datetime(DF["date"])
 print("Data load ho gaya:", len(DF))
