@@ -5,6 +5,7 @@ engine = create_engine("sqlite:///sales.db", poolclass=NullPool)
 from pydantic import BaseModel
 import psycopg2
 import pandas as pd
+import numpy as np
 DF = pd.read_sql("SELECT date, product, quantity, price, Country FROM sales", engine)
 DF["revenue"] = DF["quantity"] * DF["price"]
 DF["date"] = pd.to_datetime(DF["date"])
@@ -171,7 +172,6 @@ def category():
 
 @app.get("/api/forecast")
 def get_forecast(category: str = "All"):
-    from sklearn.linear_model import LinearRegression
     df = DF.copy()
     if category.lower() != "all":
         df["category"] = pd.cut(df["price"], bins=[0, 1, 5, 1000000], labels=["Low", "Medium", "High"])
@@ -183,11 +183,10 @@ def get_forecast(category: str = "All"):
     x = [[i] for i in range(len(values))]
     train_x, train_y = x[:-3], values[:-3]
     test_x, test_y = x[-3:], values[-3:]
-    model = LinearRegression()
-    model.fit(train_x, train_y)
-    pred = model.predict(test_x)
+    coef = np.polyfit([i[0] for i in train_x], train_y, 1)
+    pred = np.polyval(coef, [i[0] for i in test_x])
     mape = sum(abs(a - p) / a for a, p in zip(test_y, pred)) / len(test_y) * 100
-    next_month_value = float(model.predict([[len(values)]])[0])
+    next_month_value = float(np.polyval(coef, len(values)))
     last_vals = values[-12:]
     start = len(last_vals) - 3
     chart_data = []
