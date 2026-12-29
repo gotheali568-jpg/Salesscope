@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid } from 'recharts'
-
+const api_url = window.location.hostname === "localhost" ? "http://127.0.0.1:8000" : "https://salesscope-api.onrender.com";
 export default function App() {
   const [summary, setSummary] = useState({ total_revenue: 0, total_rows: 0, total_quantity: 0, top_products: {} })
   const [monthly, setMonthly] = useState([])
@@ -13,23 +13,23 @@ const [regionFilter, setRegionFilter] = useState('All');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   useEffect(() => {
-    fetch(`https://salescope-api.onrender.com/api/summary?region=${regionFilter}&category=${categoryFilter}&from_date=${fromDate}&to_date=${toDate}`)
-          .then(r => r.json()).then(setSummary).catch(() => {})
+    fetch(`${api_url}/api/summary?region=${regionFilter}&category=${categoryFilter}&from_date=${fromDate}&to_date=${toDate}`)
+          .then(r => r.json()).then(d => setSummary(d[0] || {})).catch(() => {})
 
-      fetch(`https://salescope-api.onrender.com/api/region?category=${categoryFilter}`)
+      fetch(`${api_url}/api/region?category=${categoryFilter}`)
   .then (r => r.json())
   .then(d => setRegionData((d.labels || []).map((name, i) => ({ name, value: d.values[i] }))))
   .catch(() => {});
 
- fetch('https://salescope-api.onrender.com/api/category')
+ fetch('${api_url}/api/category')
   .then(r => r.json())
   .then(d => setCategoryData((d.labels || []).map((name, i) => ({ name, value: d.values[i] }))))
   .catch(() => {});
-      fetch(`https://salescope-api.onrender.com/api/forecast?category=${categoryFilter}`)
+      fetch(`${api_url}/api/forecast?category=${categoryFilter}`)
       .then(r => r.json())
       .then(d => { setForecastData(d.chart_data || []); setForecastInfo(d); })
       .catch(() => {});
-    fetch(`https://salescope-api.onrender.com/api/monthly-trend?region=${regionFilter}&category=${categoryFilter}&from_date=${fromDate}&to_date=${toDate}`)
+    fetch(`${api_url}/api/monthly-trend?region=${regionFilter}&category=${categoryFilter}&from_date=${fromDate}&to_date=${toDate}`)
           .then(r => r.json())
       .then(d => {
         const arr = Object.entries(d.monthly_revenue || {}).map(([month, revenue]) => ({ month, revenue }))
