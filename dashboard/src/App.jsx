@@ -14,15 +14,14 @@ const [regionFilter, setRegionFilter] = useState('All');
   const [toDate, setToDate] = useState('');
   useEffect(() => {
     fetch(`${api_url}/api/summary?region=${regionFilter}&category=${categoryFilter}&from_date=${fromDate}&to_date=${toDate}`)
-          .then(r => r.json()).then(d => setSummary(d[0] || {})).catch(() => {})
+          .then(r => r.json()).then(setSummary).catch(() => {})
 
       fetch(`${api_url}/api/region?category=${categoryFilter}`)
   .then (r => r.json())
   .then(d => setRegionData((d.labels || []).map((name, i) => ({ name, value: d.values[i] }))))
   .catch(() => {});
 
- fetch('${api_url}/api/category')
-  .then(r => r.json())
+ fetch(`${api_url}/api/category`).then(r => r.json())
   .then(d => setCategoryData((d.labels || []).map((name, i) => ({ name, value: d.values[i] }))))
   .catch(() => {});
       fetch(`${api_url}/api/forecast?category=${categoryFilter}`)
